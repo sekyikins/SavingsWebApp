@@ -34,12 +34,13 @@ type Database = {
   };
 };
 
-const supabaseUrl = 'https://uoepvxfrjzuegsnawjus.supabase.co';
-const supabaseKey = process.env.REACT_APP_SUPABASE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVvZXB2eGZyanp1ZWdzbmF3anVzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTU4NjQ1MTMsImV4cCI6MjA3MTQ0MDUxM30.iFv-xZDzE-eVvXX_eYw9VSINy9dRUUimS7b87GKU6NY';
+// Get environment variables
+const supabaseUrl = process.env.REACT_APP_SUPABASE_URL;
+const supabaseKey = process.env.REACT_APP_SUPABASE_ANON_KEY;
 
 // Validate configuration
 if (!supabaseUrl || !supabaseKey) {
-  console.error('Supabase configuration missing');
+  throw new Error('Missing Supabase configuration. Please check your environment variables.');
 }
 
 console.log('Supabase client initializing with URL:', supabaseUrl);
