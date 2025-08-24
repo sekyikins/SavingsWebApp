@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { UsernameDialog } from './UsernameDialog';
-import { EmailDialog } from './EmailDialog';
 import { PasswordDialog } from './PasswordDialog';
 import { DeleteAccountDialog } from './DeleteAccountDialog';
 
-type SettingsOption = 'main' | 'username' | 'email' | 'password' | 'delete';
+type SettingsOption = 'main' | 'username' | 'password' | 'delete';
 
 interface UserData {
   email: string;
@@ -17,7 +16,6 @@ interface UserSettingsDialogProps {
   onClose: () => void;
   userData: UserData;
   onUsernameUpdated: () => void;
-  onEmailUpdated: () => void;
   onPasswordReset: () => void;
   onDeleteAccount: () => void;
 }
@@ -27,21 +25,17 @@ export function UserSettingsDialog({
   onClose,
   userData,
   onUsernameUpdated,
-  onEmailUpdated,
   onPasswordReset,
   onDeleteAccount,
 }: UserSettingsDialogProps) {
   const [currentView, setCurrentView] = useState<SettingsOption>('main');
   const [isUsernameDialogOpen, setIsUsernameDialogOpen] = useState(false);
-  const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   const handleViewChange = (view: SettingsOption) => {
     if (view === 'username') {
       setIsUsernameDialogOpen(true);
-    } else if (view === 'email') {
-      setIsEmailDialogOpen(true);
     } else if (view === 'password') {
       setIsPasswordDialogOpen(true);
     } else if (view === 'delete') {
@@ -136,7 +130,7 @@ export function UserSettingsDialog({
           <button
             onClick={handleClose}
             className="absolute top-4 right-4 text-gray-400 hover:text-gray-600"
-            disabled={isUsernameDialogOpen || isEmailDialogOpen || isPasswordDialogOpen || isDeleteDialogOpen}
+            disabled={isUsernameDialogOpen || isPasswordDialogOpen || isDeleteDialogOpen}
           >
             <X size={20} />
           </button>
@@ -161,16 +155,6 @@ export function UserSettingsDialog({
         currentUsername={username || ''}
         onUsernameUpdated={() => {
           onUsernameUpdated();
-          handleUsernameDialogClose();
-        }}
-      />
-
-      <EmailDialog
-        isOpen={isEmailDialogOpen}
-        onClose={handleUsernameDialogClose}
-        currentEmail={email || ''}
-        onEmailUpdated={() => {
-          onEmailUpdated();
           handleUsernameDialogClose();
         }}
       />

@@ -1,11 +1,11 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { LogOut } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { UsernameDialog } from './UsernameDialog';
 import { UserSettingsDialog } from './UserSettingsDialog';
-import { EmailDialog } from './EmailDialog';
 import { PasswordDialog } from './PasswordDialog';
 import { DeleteAccountDialog } from './DeleteAccountDialog';
+// Confirmation dialog functionality removed as per user request
 import { supabase } from '../lib/supabase';
 
 interface HeaderProps {
@@ -21,10 +21,11 @@ export function Header({ onOpenSettings }: HeaderProps): JSX.Element {
   const { user, signOut } = useAuth();
   const [isSettingsDialogOpen, setIsSettingsDialogOpen] = useState(false);
   const [isUsernameDialogOpen, setIsUsernameDialogOpen] = useState(false);
-  const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [toast, setToast] = useState<{message: string; type: 'success' | 'error'} | null>(null);
+  const settingsMenuRef = useRef<HTMLDivElement>(null);
 
   const username = user?.user_metadata?.username || user?.user_metadata?.name || user?.email?.split('@')[0] || '';
   const email = user?.email || (user as any)?.user_metadata?.email || '';
@@ -38,9 +39,22 @@ export function Header({ onOpenSettings }: HeaderProps): JSX.Element {
   const handleSignOut = async () => {
     try {
       await signOut();
+      setShowLogoutConfirm(false);
+      showToast('👋 You have been successfully signed out. Come back soon!', 'success');
     } catch (error) {
       console.error('Error signing out:', error);
       showToast('Failed to sign out', 'error');
+    }
+  };
+
+  const handleAccountDeleted = async () => {
+    try {
+      await signOut();
+      setIsDeleteDialogOpen(false);
+      showToast('🗑️ Your account and all data have been permanently deleted.');
+    } catch (error) {
+      console.error('Error during account deletion:', error);
+      showToast('Account deleted, but there was an error signing out', 'error');
     }
   };
 
@@ -72,25 +86,11 @@ export function Header({ onOpenSettings }: HeaderProps): JSX.Element {
 
       if (updateError) throw updateError;
 
-      showToast('Username updated successfully');
+      showToast('✅ Username has been updated successfully!');
       setIsSettingsDialogOpen(false); // Close the settings dialog on success
     } catch (error) {
       console.error('Error updating username:', error);
       showToast('Failed to update username', 'error');
-    }
-  };
-
-  const handleEmailUpdated = async (newEmail: string) => {
-    try {
-      const { error } = await supabase.auth.updateUser({
-        email: newEmail
-      });
-
-      if (error) throw error;
-      showToast('Verification email sent to your new email address');
-    } catch (error) {
-      console.error('Error updating email:', error);
-      showToast('Failed to update email', 'error');
     }
   };
 
@@ -103,21 +103,11 @@ export function Header({ onOpenSettings }: HeaderProps): JSX.Element {
       });
 
       if (error) throw error;
-      showToast('Password reset email sent');
+      showToast('🔑 Password reset link has been sent to your email. Check your inbox to continue.');
       setIsSettingsDialogOpen(false); // Close the settings dialog on success
     } catch (error) {
       console.error('Error sending password reset:', error);
       showToast('Failed to send password reset email', 'error');
-    }
-  };
-
-  const handleAccountDeleted = async () => {
-    try {
-      await signOut();
-      showToast('Your account has been deleted');
-    } catch (error) {
-      console.error('Error during account deletion:', error);
-      showToast('Error during account deletion', 'error');
     }
   };
 
@@ -187,7 +177,7 @@ export function Header({ onOpenSettings }: HeaderProps): JSX.Element {
             </button>
 
             <button
-              onClick={handleSignOut}
+              onClick={() => setShowLogoutConfirm(true)}
               className="bg-gray-100 hover:bg-gray-200 p-2 rounded-md transition-colors"
               title="Sign Out"
               aria-label="Sign Out"
@@ -207,10 +197,6 @@ export function Header({ onOpenSettings }: HeaderProps): JSX.Element {
           setIsSettingsDialogOpen(false);
           setIsUsernameDialogOpen(true);
         }}
-        onEmailUpdated={() => {
-          setIsSettingsDialogOpen(false);
-          setIsEmailDialogOpen(true);
-        }}
         onPasswordReset={() => {
           setIsSettingsDialogOpen(false);
           setIsPasswordDialogOpen(true);
@@ -228,24 +214,35 @@ export function Header({ onOpenSettings }: HeaderProps): JSX.Element {
         onUsernameUpdated={handleUsernameUpdated}
       />
 
-      <EmailDialog
-        isOpen={isEmailDialogOpen}
-        onClose={() => setIsEmailDialogOpen(false)}
-        currentEmail={email}
-        onEmailUpdated={handleEmailUpdated}
-      />
-
       <PasswordDialog
         isOpen={isPasswordDialogOpen}
         onClose={() => setIsPasswordDialogOpen(false)}
         onPasswordReset={handlePasswordReset}
       />
 
-      <DeleteAccountDialog
-        isOpen={isDeleteDialogOpen}
-        onClose={() => setIsDeleteDialogOpen(false)}
-        onAccountDeleted={handleAccountDeleted}
-      />
+      {/* Sign Out Confirmation Dialog */}
+      {showLogoutConfirm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 className="text-lg font-semibold mb-4">Confirm Sign Out</h3>
+            <p className="text-gray-700 mb-6">Are you sure you want to sign out?</p>
+            <div className="flex justify-end space-x-3">
+              <button
+                onClick={() => setShowLogoutConfirm(false)}
+                className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-md transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSignOut}
+                className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors"
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
